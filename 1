@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Secret Diary</title>
+  <style>
+    body{font-family:Arial,sans-serif;margin:8px;background:#111;color:#0f0}
+    h1{font-size:18px;text-align:center}
+    textarea{width:100%;height:120px;background:#000;color:#0f0;border:2px solid #0f0}
+    button{background:#0f0;color:#000;padding:8px;margin:5px 0;border:none}
+    .mood{margin:10px 0}
+    .mood button{width:30%;font-size:20px}
+    #entries div{margin:15px 0;padding:10px;background:#002200;border-left:4px solid #0f0}
+    .date{color:#0f0;font-size:12px}
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+  <h1>🔒 SECRET DIARY</h1>
+  
+  <textarea id="note" placeholder="How was your day? (T9 typing works!)"></textarea>
+  
+  <div class="mood">
+    <button onclick="save('😊')">😊 Great</button>
+    <button onclick="save('😐')">😐 Okay</button>
+    <button onclick="save('😢')">😢 Bad</button>
+  </div>
+  
+  <button onclick="save('📝')">💾 Save Entry</button>
+  <button onclick="showGraph()">📊 Mood Graph</button>
+  
+  <div id="entries"></div>
+  <div id="graph" class="hidden"></div>
+
+<script>
+const entriesDiv = document.getElementById('entries');
+const graphDiv = document.getElementById('graph');
+
+function save(mood) {
+  const text = document.getElementById('note').value.trim();
+  if (!text && mood === '📝') return;
+  
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-IN');
+  const timeStr = now.toTimeString().slice(0,5);
+  
+  const entry = {
+    date: dateStr,
+    time: timeStr,
+    text: text || '(no text)',
+    mood: mood
+  };
+  
+  let all = JSON.parse(localStorage.getItem('diary') || '[]');
+  all.unshift(entry);
+  localStorage.setItem('diary', JSON.stringify(all));
+  
+  document.getElementById('note').value = '';
+  loadEntries();
+}
+
+function loadEntries() {
+  entriesDiv.innerHTML = '';
+  const all = JSON.parse(localStorage.getItem('diary') || '[]');
+  all.forEach(e => {
+    const div = document.createElement('div');
+    div.innerHTML = `<span class="date">${e.date} ${e.time} ${e.mood}</span><br>${e.text.replace(/\n/g,'<br>')}`;
+    entriesDiv.appendChild(div);
+  });
+}
+
+function showGraph() {
+  const all = JSON.parse(localStorage.getItem('diary') || '[]');
+  const last30 = all.slice(0,30);
+  const counts = { '😊':0, '😐':0, '😢':0 };
+  last30.forEach(e => counts[e.mood]++);
+  
+  graphDiv.className = '';
+  graphDiv.innerHTML = `<h1>Last 30 days mood</h1>
+    😊 ${'█'.repeat(counts['😊'])} ${counts['😊']}<br>
+    😐 ${'█'.repeat(counts['😐'])} ${counts['😐']}<br>
+    😢 ${'█'.repeat(counts['😢'])} ${counts['😢']}<br><br>
+    <button onclick="graphDiv.className='hidden';loadEntries()">← Back</button>`;
+}
+
+loadEntries();
+</script>
+</body>
+</html>
